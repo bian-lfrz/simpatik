@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Keuangan &amp; Uang Kas - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Keuangan &amp; Uang Kas SLC</h1>
+        <p>Informasi saldo kas organisasi dan riwayat transaksi pembayaran.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+    </div>
+</div>
+
+<!-- Ringkasan Saldo Kas (Pastel Bento Cards) -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="bento-card bento-olive">
+            <div class="bento-kpi-kicker mb-1">Total Pemasukan (Lunas)</div>
+            <div class="bento-kpi-value">Rp {{ "{:,.0f}".format(total_pemasukan) }}</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="bento-card bento-yellow">
+            <div class="bento-kpi-kicker mb-1">Total Pengeluaran</div>
+            <div class="bento-kpi-value">Rp {{ "{:,.0f}".format(total_pengeluaran) }}</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="bento-card bento-blue">
+            <div class="bento-kpi-kicker mb-1">Saldo Kas Saat Ini</div>
+            <div class="bento-kpi-value">Rp {{ "{:,.0f}".format(saldo_kas) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Form Catat Transaksi (Khusus Admin) -->
+{% if session['role_id'] == 1 %}
+<div class="card">
+    <h3>Catat Transaksi Kas Baru</h3>
+    <form action="{{ url_for('kas.index') }}" method="POST" class="row g-3">
+        <div class="col-12 col-md-4">
+            <label class="form-label">Jenis Transaksi</label>
+            <select name="jenis_transaksi" class="form-select" required>
+                <option value="Pemasukan">Pemasukan (Iuran Kas)</option>
+                <option value="Pengeluaran">Pengeluaran (Operasional)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Anggota <small class="fw-normal text-secondary">(Opsional jika pengeluaran)</small></label>
+            <select name="pengguna_id" class="form-select">
+                <option value="">-- Umum / Bukan Anggota --</option>
+                {% for a in daftar_anggota %}
+                    <option value="{{ a[0] }}">{{ a[1] }} ({{ a[2] }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Nominal (Rp)</label>
+            <input type="number" class="form-control" name="nominal" min="100" required placeholder="Contoh: 10000">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Periode Kas (Bulan &amp; Tahun)</label>
+            <input type="month" class="form-control" name="periode" value="2026-11" required>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Status Pembayaran</label>
+            <select name="status_transaksi" class="form-select" required>
+                <option value="Lunas">Lunas</option>
+                <option value="Belum Lunas">Belum Lunas</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Keterangan</label>
+            <input type="text" class="form-control" name="keterangan" placeholder="Contoh: Kas bulanan / Beli kabel LAN">
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">+ Simpan Catatan Kas</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Tabel Riwayat Transaksi -->
+<div class="card">
+    <h3>
+        {% if session['role_id'] == 1 %}
+            Seluruh Riwayat Transaksi Kas
+        {% else %}
+            Riwayat Pembayaran Kas Saya
+        {% endif %}
+    </h3>
+
+    <form action="{{ url_for('kas.index') }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-3">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}"
+                   placeholder="{{ 'Cari keterangan atau nama anggota...' if session['role_id'] == 1 else 'Cari keterangan transaksi...' }}">
+        </div>
+
+        <div class="col-6 col-md-2">
+            <select name="jenis" class="form-select" onchange="this.form.submit()">
+                <option value="">Semua Jenis</option>
+                <option value="Pemasukan" {{ 'selected' if jenis_filter == 'Pemasukan' else '' }}>Pemasukan</option>
+                <option value="Pengeluaran" {{ 'selected' if jenis_filter == 'Pengeluaran' else '' }}>Pengeluaran</option>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">Semua Status</option>
+                <option value="Lunas" {{ 'selected' if status_filter == 'Lunas' else '' }}>Lunas</option>
+                <option value="Belum Lunas" {{ 'selected' if status_filter == 'Belum Lunas' else '' }}>Belum Lunas</option>
+                <option value="Dibatalkan" {{ 'selected' if status_filter == 'Dibatalkan' else '' }}>Dibatalkan</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-3">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {{ 'selected' if urut == 'terbaru' else '' }}>Urutkan: Transaksi Terbaru</option>
+                <option value="terlama" {{ 'selected' if urut == 'terlama' else '' }}>Urutkan: Transaksi Terlama</option>
+                <option value="nominal_desc" {{ 'selected' if urut == 'nominal_desc' else '' }}>Nominal Terbesar</option>
+                <option value="nominal_asc" {{ 'selected' if urut == 'nominal_asc' else '' }}>Nominal Terkecil</option>
+                <option value="periode_desc" {{ 'selected' if urut == 'periode_desc' else '' }}>Periode Terbaru</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or jenis_filter or status_filter or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('kas.index') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tanggal</th>
+                    <th>Jenis</th>
+                    {% if session['role_id'] == 1 %}
+                        <th>Nama Anggota</th>
+                    {% endif %}
+                    <th>Periode</th>
+                    <th>Nominal</th>
+                    <th>Keterangan</th>
+                    <th>Status</th>
+                    {% if session['role_id'] == 1 %}
+                        <th>Aksi</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for k in riwayat_kas %}
+                <tr>
+                    <td>{{ k[0] }}</td>
+                    <td>{{ k[3].strftime('%d-%m-%Y %H:%M') }}</td>
+                    <td>
+                        {% if k[5] == 'Pemasukan' %}
+                            <span class="badge badge-success">Pemasukan</span>
+                        {% else %}
+                            <span class="badge badge-danger">Pengeluaran</span>
+                        {% endif %}
+                    </td>
+                    {% if session['role_id'] == 1 %}
+                        <td>{{ k[7] or '-' }}</td>
+                    {% endif %}
+                    <td>{{ k[2].strftime('%b %Y') if k[2] else '-' }}</td>
+                    <td class="tabular-nums"><strong>Rp {{ "{:,.0f}".format(k[1]) }}</strong></td>
+                    <td>{{ k[6] or '-' }}</td>
+                    <td>
+                        {% if k[4] == 'Lunas' %}
+                            <span class="badge badge-success">Lunas</span>
+                        {% elif k[4] == 'Dibatalkan' %}
+                            <span class="badge badge-danger">Dibatalkan</span>
+                        {% else %}
+                            <span class="badge badge-warning">{{ k[4] }}</span>
+                        {% endif %}
+                    </td>
+                    {% if session['role_id'] == 1 %}
+                    <td class="action-cell">
+                        {% if k[4] != 'Dibatalkan' %}
+                            {% if k[4] == 'Belum Lunas' %}
+                                <a href="{{ url_for('kas.ubah_status', id=k[0], status_baru='Lunas') }}" class="btn btn-sm btn-primary">Set Lunas</a>
+                            {% endif %}
+                            <a href="{{ url_for('kas.ubah_status', id=k[0], status_baru='Dibatalkan') }}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Batalkan catatan transaksi ini?')">Batalkan</a>
+                        {% else %}
+                            <small class="text-secondary">Dibatalkan</small>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada transaksi kas yang sesuai dengan filter.' if (q or jenis_filter or status_filter) else 'Belum ada riwayat transaksi kas.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

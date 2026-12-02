@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Materi - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Edit Materi Pembelajaran</h1>
+        <p>Perbarui informasi atau tautan modul pembelajaran.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('materi.index', pelatihan_id=materi[5]) }}" class="pill-btn-glass">&larr; Kembali</a>
+    </div>
+</div>
+
+<div class="card" style="max-width: 620px;">
+    <h3>Detail Modul</h3>
+    <form action="{{ url_for('materi.edit', id=materi[0]) }}" method="POST" class="row g-3">
+        <div class="col-12">
+            <label class="form-label">Pelatihan Terkait</label>
+            <select name="pelatihan_id" class="form-select" required>
+                {% for pl in daftar_pelatihan %}
+                    <option value="{{ pl[0] }}" {% if pl[0] == materi[5] %}selected{% endif %}>{{ pl[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Judul Materi</label>
+            <input type="text" class="form-control" name="judul" value="{{ materi[1] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Link File Materi</label>
+            <input type="url" class="form-control" name="link_file" value="{{ materi[2] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deadline Latihan</label>
+            <input type="datetime-local" class="form-control" name="deadline" value="{{ materi[3].strftime('%Y-%m-%dT%H:%M') }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deskripsi</label>
+            <textarea name="deskripsi" class="form-control" rows="3">{{ materi[4] or '' }}</textarea>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <a href="{{ url_for('materi.index', pelatihan_id=materi[5]) }}" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

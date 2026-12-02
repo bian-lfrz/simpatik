@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Periksa Write-Up - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>{% if session.get('role_id') == 4 %}Periksa &amp; Beri Komentar Write-Up{% else %}Detail Penilaian Write-Up{% endif %}</h1>
+        <p>Kelas: <strong>{{ item[5] }}</strong> &bull; {{ item[7] }}</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('writeup.index', pelatihan_id=item[4]) }}" class="pill-btn-glass">&larr; Kembali ke Kelas</a>
+        <a href="{{ item[2] }}" target="_blank" class="pill-btn-solid">Buka Dokumen &nearr;</a>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
+    <!-- Kolom Kiri: Info Pekerjaan & Identitas Pengirim -->
+    <div class="col-12 col-lg-5">
+        <div class="bento-card bento-pink mb-3">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="bento-pill-dark">Write-Up #{{ item[0] }}</span>
+                {% if item[8] is not none %}
+                    <span class="bento-pill-tag">Skor: {{ item[8] }} / 100</span>
+                {% else %}
+                    <span class="bento-pill-tag">Belum Dinilai</span>
+                {% endif %}
+            </div>
+
+            <div class="mb-2">
+                <span class="bento-pill-dark">Pengirim: {{ item[11] }} (@{{ item[12] }})</span>
+            </div>
+
+            <h2 class="h4 fw-bold mb-2">{{ item[1] }}</h2>
+            <p class="small mb-3" style="color: rgba(20,20,20,0.74);">
+                Dikirim pada {{ item[3].strftime('%d %b %Y, %H:%M WIB') if item[3] else '-' }}
+            </p>
+
+            <div class="detail-note-box mb-3">
+                <div class="bento-kpi-kicker mb-2">Peserta Kelas ({{ peserta_kelas|length }} Anggota)</div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for p in peserta_kelas %}
+                        <span class="badge bg-white text-dark border">{{ p[1] }} (@{{ p[2] }})</span>
+                    {% else %}
+                        <span class="small text-secondary">Belum ada peserta diterima di kelas ini.</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="detail-note-box mb-3">
+                <div class="bento-kpi-kicker mb-1">Tautan Dokumentasi</div>
+                <div class="small text-break mb-2">{{ item[2] }}</div>
+                <a href="{{ item[2] }}" target="_blank" class="btn-matte-cta w-100">Buka Dokumen di Tab Baru &nearr;</a>
+            </div>
+
+            {% if item[10] %}
+            <div class="small" style="color: rgba(20,20,20,0.72);">
+                Terakhir dinilai: {{ item[10].strftime('%d %b %Y, %H:%M WIB') }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Kolom Kanan: Form Penilaian & Kotak Komentar Besar -->
+    <div class="col-12 col-lg-7">
+        {% if session.get('role_id') == 4 %}
+        <div class="card">
+            <h3>Form Penilaian &amp; Komentar Pembimbing</h3>
+            <form method="POST" action="{{ url_for('writeup.nilai_writeup', writeup_id=item[0]) }}" class="row g-3">
+                <input type="hidden" name="pelatihan_id" value="{{ item[4] }}">
+                <input type="hidden" name="redirect_to" value="periksa">
+
+                <div class="col-12 col-sm-5">
+                    <label for="skor" class="form-label">Skor Penilaian (0 &ndash; 100)</label>
+                    <input type="number" id="skor" name="skor" step="0.01" min="0" max="100"
+                           value="{{ item[8] if item[8] is not none else '' }}"
+                           class="form-control form-control-lg fw-bold"
+                           placeholder="Contoh: 92.5" required>
+                </div>
+
+                <div class="col-12">
+                    <label for="komentar" class="form-label">Komentar &amp; Catatan Evaluasi Lengkap</label>
+                    <textarea id="komentar" name="komentar" rows="8" class="form-control"
+                              placeholder="Tuliskan koreksi teknis, kekuatan laporan, serta bagian yang perlu diperbaiki oleh anggota..." required>{{ item[9] if item[9] else '' }}</textarea>
+                </div>
+
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Simpan Penilaian &amp; Komentar</button>
+                    <a href="{{ url_for('writeup.index', pelatihan_id=item[4]) }}" class="btn btn-secondary">Kembali ke Daftar Kelas</a>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <div class="card">
+            <h3>Hasil Penilaian &amp; Komentar Pembimbing</h3>
+            <div class="bento-card bento-blue mb-3">
+                <div class="bento-kpi-kicker mb-1">Skor Write-Up</div>
+                <div class="bento-kpi-value">
+                    {% if item[8] is not none %}
+                        {{ item[8] }} / 100
+                    {% else %}
+                        Menunggu Penilaian
+                    {% endif %}
+                </div>
+            </div>
+            <div class="p-4 rounded-4" style="background-color: var(--bg-canvas); border: 1px solid var(--border-hairline); min-height: 180px; line-height: 1.7;">
+                <div class="bento-kpi-kicker mb-2">Komentar Pembimbing</div>
+                {% if item[9] %}
+                    <p class="mb-0" style="white-space: pre-line;">{{ item[9] }}</p>
+                {% else %}
+                    <p class="text-secondary mb-0">Belum ada komentar dari Pembimbing untuk Write-Up ini.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

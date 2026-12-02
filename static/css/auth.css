@@ -1,0 +1,120 @@
+/* ==========================================================================
+   SIMPATIK SLC — Auth Pages (Bootstrap 5 + Clean Pastel Bento Card)
+   ========================================================================== */
+
+:root {
+    --bg-canvas: #F6F6F4;
+    --bg-surface: #FFFFFF;
+    --ink-primary: #141414;
+    --ink-secondary: #5C5C58;
+    --border-hairline: #E6E6E0;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body.auth-bento-body {
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+}
+
+.auth-single-card {
+    width: 100%;
+    max-width: 440px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 26px;
+    padding: 36px 34px;
+}
+
+.auth-logo-wrap {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    border: 1px solid var(--border-hairline);
+    background-color: #FFFFFF;
+    padding: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.auth-form-control {
+    border-radius: 14px;
+    border: 1px solid #DCDCD6;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    padding: 11px 14px;
+    font-size: 14px;
+}
+
+.auth-form-control:focus {
+    background-color: #FFFFFF;
+    border-color: var(--ink-primary);
+    box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.08);
+}
+
+.toggle-pass-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 9999px;
+}
+
+.toggle-pass-btn:hover {
+    background-color: rgba(20, 20, 20, 0.06);
+    color: var(--ink-primary);
+}
+
+.btn-auth-matte {
+    background-color: var(--ink-primary);
+    color: #FFFFFF;
+    border: 1px solid var(--ink-primary);
+    border-radius: 9999px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    width: 100%;
+    transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn-auth-matte:hover {
+    background-color: #2B2B28;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+}
+
+.auth-alert {
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid rgba(20, 20, 20, 0.08);
+}
+
+@media (max-width: 575.98px) {
+    .auth-single-card {
+        padding: 28px 22px;
+    }
+}

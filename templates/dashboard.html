@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard {{ session.get('nama_role', '') }} - SIMPATIK{% endblock %}
+
+{% block content %}
+{% set kpi0 = data.kpi[0] if data.kpi|length > 0 else {'judul': 'Total Aktif', 'nilai': 0, 'trend': 'Aktif', 'naik': True} %}
+{% set kpi1 = data.kpi[1] if data.kpi|length > 1 else {'judul': 'Kelas & Paket', 'nilai': 0, 'trend': 'Aktif', 'naik': True} %}
+{% set kpi2 = data.kpi[2] if data.kpi|length > 2 else {'judul': 'Sorotan Utama', 'nilai': 0, 'trend': 'Stabil', 'naik': True} %}
+{% set kpi3 = data.kpi[3] if data.kpi|length > 3 else {'judul': 'Capaian', 'nilai': 0, 'trend': '0%', 'naik': True} %}
+{% set p_val = (data.persen_utama or 0)|int %}
+
+<div class="row g-4 align-items-start">
+    <!-- ==================== CENTER WORKSPACE (COLUMN 2) ==================== -->
+    <div class="col-12 col-xl-8">
+        <!-- 1. Top Bar: Search Input + Filter Pills -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div class="dash-search-bar">
+                <span class="dash-search-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+                <input type="text" id="dashSearchInput" class="dash-search-input" placeholder="Cari agenda, modul, atau sorotan..." autocomplete="off">
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2" id="dashFilterPills" role="group" aria-label="Filter Dashboard">
+                <button type="button" class="filter-pill-btn active" data-filter="all">Semua</button>
+                <button type="button" class="filter-pill-btn" data-filter="metrics">Metrik</button>
+                <button type="button" class="filter-pill-btn" data-filter="agenda">Agenda</button>
+                <a href="{{ url_for('tryout.leaderboard') }}" class="filter-pill-btn">Leaderboard &nearr;</a>
+            </div>
+        </div>
+
+        <!-- 2. Bold Greeting Header -->
+        <div class="mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="bento-pill-dark">SIMPATIK SLC</span>
+                <span class="bento-pill-tag" id="topbarSubDate">Memuat tanggal... &bull; {{ session.get('nama_role', 'Anggota') }}</span>
+            </div>
+            <h1 class="dash-greeting-title mb-2" id="greetingText" data-nama="{{ session.get('nama_lengkap', 'Pengguna') }}">
+                Selamat Datang, {{ session.get('nama_lengkap', 'Pengguna') }}
+            </h1>
+            <p class="dash-greeting-sub mb-0">{{ data.hero_sub }}</p>
+        </div>
+
+        <!-- 3. Asymmetric 2x2 Pastel Bento Grid -->
+        <div class="row g-3 mb-4" id="bentoMetricsSection">
+            <!-- Top-Left Card (Warm Yellow): Vertical Pill Bar Chart -->
+            <div class="col-12 col-md-5">
+                <div class="bento-card bento-yellow d-flex flex-column justify-content-between">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div>
+                            <div class="bento-kpi-kicker mb-1">{{ kpi0.judul }}</div>
+                            <div class="bento-kpi-value">{{ kpi0.nilai }}</div>
+                        </div>
+                        <span class="bento-pill-tag">{{ kpi0.trend }}</span>
+                    </div>
+
+                    {% set bar_heights = [38, 56, 48, 76, 62, [18, p_val]|max] %}
+                    {% set bar_labels = ['S', 'S', 'R', 'K', 'J', 'S'] %}
+                    <div class="pill-bar-chart" aria-label="Grafik aktivitas mingguan">
+                        {% for h in bar_heights %}
+                        <div class="pill-bar-col">
+                            <div class="pill-bar-track">
+                                <div class="pill-bar-fill {{ '' if loop.last or loop.index == 4 else 'soft' }}" style="height: {{ [100, h]|min }}%;"></div>
+                            </div>
+                            <span class="pill-bar-lbl">{{ bar_labels[loop.index0] }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-Right Wider Card (Soft Pastel Pink): Smooth Spline Line Chart + Subtle Heart Watermark -->
+            <div class="col-12 col-md-7">
+                <div class="bento-card bento-pink d-flex flex-column justify-content-between">
+                    <!-- Subtle geometric heart watermark -->
+                    <svg class="bento-watermark bento-watermark-tr" width="118" height="118" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+                        <path d="M50 84C50 84 14 61 14 35C14 22.8 23.5 14 35 14C42.2 14 47.7 17.8 50 22.3C52.3 17.8 57.8 14 65 14C76.5 14 86 22.8 86 35C86 61 50 84 50 84Z"/>
+                    </svg>
+
+                    <div class="d-flex align-items-start justify-content-between gap-2 position-relative">
+                        <div>
+                            <div class="bento-kpi-kicker mb-1">{{ kpi2.judul }}</div>
+                            <div class="bento-kpi-value">{{ kpi2.nilai }}</div>
+                            <p class="mb-0 mt-1 small fw-medium" style="color: rgba(20,20,20,0.72);">{{ data.hero_judul }}</p>
+                        </div>
+                        <span class="bento-pill-dark">{{ p_val }}% {{ data.label_ring }}</span>
+                    </div>
+
+                    {% set active_y = 66 - (p_val * 0.44)|round(1) %}
+                    <div class="mt-3 position-relative">
+                        <svg viewBox="0 0 320 82" class="w-100" style="height: 82px; overflow: visible;" aria-label="Kurva progres">
+                            <line x1="6" y1="68" x2="314" y2="68" stroke="rgba(20,20,20,0.14)" stroke-width="1.5" stroke-dasharray="4 4"/>
+                            <path d="M8 62 C 52 58, 74 34, 118 40 C 162 46, 188 20, 232 28 C 260 33, 282 {{ active_y }}, 306 {{ active_y }}"
+                                  fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="232" y1="28" x2="232" y2="70" stroke="#141414" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.5"/>
+                            <circle cx="232" cy="28" r="7" fill="#FFFFFF" stroke="#141414" stroke-width="3"/>
+                            <circle cx="306" cy="{{ active_y }}" r="4.5" fill="#141414"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom-Left Card (Olive Green): Category Breakdown + Subtle Triangle Watermark -->
+            <div class="col-12 col-md-5">
+                <div class="bento-card bento-olive d-flex flex-column justify-content-between">
+                    <!-- Subtle geometric triangle watermark -->
+                    <svg class="bento-watermark bento-watermark-br" width="112" height="112" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+                        <polygon points="50,12 92,88 8,88"/>
+                    </svg>
+
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3 position-relative">
+                        <div>
+                            <div class="bento-kpi-kicker mb-1">{{ kpi1.judul }}</div>
+                            <div class="bento-kpi-value">{{ kpi1.nilai }}</div>
+                        </div>
+                        <span class="bento-pill-tag">{{ kpi1.trend }}</span>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 position-relative">
+                        {% for val, lbl in data.hero_stats %}
+                        <div class="breakdown-row">
+                            <span class="text-capitalize">{{ lbl }}</span>
+                            <strong>{{ val }}</strong>
+                        </div>
+                        {% else %}
+                        <div class="breakdown-row">
+                            <span>Status Komunitas</span>
+                            <strong>Aktif</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom-Right Wider Card (Soft Sky Blue): Session/Activity Metrics + 8-Point Starburst -->
+            <div class="col-12 col-md-7">
+                <div class="bento-card bento-blue d-flex flex-column justify-content-between">
+                    <!-- Subtle 8-point starburst geometric watermark -->
+                    <svg class="bento-watermark bento-watermark-tr" width="122" height="122" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+                        <polygon points="50,4 59,28 82,18 72,41 96,50 72,59 82,82 59,72 50,96 41,72 18,82 28,59 4,50 28,41 18,18 41,28"/>
+                    </svg>
+
+                    <div class="d-flex align-items-start justify-content-between gap-2 position-relative mb-3">
+                        <div>
+                            <div class="bento-kpi-kicker mb-1">{{ kpi3.judul }}</div>
+                            <div class="bento-kpi-value">{{ kpi3.nilai }}</div>
+                        </div>
+                        <span class="bento-pill-tag">{{ kpi3.trend }}</span>
+                    </div>
+
+                    <div class="position-relative">
+                        <div class="d-flex justify-content-between align-items-center small fw-bold mb-2">
+                            <span>Capaian {{ data.label_ring }}</span>
+                            <span class="tabular-nums">{{ p_val }}%</span>
+                        </div>
+                        <div class="pastel-progress-track mb-3">
+                            <div class="pastel-progress-fill" style="width: {{ [100, [0, p_val]|max]|min }}%;"></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if session.get('role_id') == 1 %}
+                                <a href="{{ url_for('pelatihan.pendaftaran') }}" class="bento-pill-dark text-decoration-none">Verifikasi Pendaftar &nearr;</a>
+                                <a href="{{ url_for('kas.index') }}" class="bento-pill-tag text-decoration-none">Buku Kas</a>
+                            {% elif session.get('role_id') == 2 %}
+                                <a href="{{ url_for('materi.index') }}" class="bento-pill-dark text-decoration-none">Kelola Materi &nearr;</a>
+                                <a href="{{ url_for('tryout.index') }}" class="bento-pill-tag text-decoration-none">Bank Soal CTF</a>
+                            {% elif session.get('role_id') == 3 %}
+                                <a href="{{ url_for('tryout.index') }}" class="bento-pill-dark text-decoration-none">Mulai Tryout &nearr;</a>
+                                <a href="{{ url_for('materi.index') }}" class="bento-pill-tag text-decoration-none">Buka Materi</a>
+                            {% elif session.get('role_id') == 4 %}
+                                <a href="{{ url_for('writeup.index') }}" class="bento-pill-dark text-decoration-none">Nilai Write-Up &nearr;</a>
+                                <a href="{{ url_for('writeup.evaluasi') }}" class="bento-pill-tag text-decoration-none">Evaluasi Anggota</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Bottom Master-Detail Section -->
+        <div class="row g-3" id="bentoMasterDetailSection">
+            <!-- Left Stacked List of Pill Cards -->
+            <div class="col-12 col-lg-5">
+                <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                    <h2 class="h6 fw-bold mb-0">Aktivitas &amp; Agenda</h2>
+                    <span class="small fw-semibold" style="color: var(--ink-muted);">Pilih untuk detail</span>
+                </div>
+
+                <div class="d-flex flex-column gap-2" id="masterList">
+                    {% for ag in data.agenda %}
+                    {% set avatar_bg = ['#FDE068', '#B8D4F5', '#9BB648'][loop.index0 % 3] %}
+                    <button type="button"
+                            class="master-pill-card {{ 'active' if loop.first else '' }}"
+                            data-search="{{ ag[1]|lower }} {{ ag[2]|lower }} pelatihan"
+                            data-title="{{ ag[1] }}"
+                            data-subtitle="Lokasi: {{ ag[2] }}"
+                            data-initials="{{ ag[1][:2]|upper }}"
+                            data-avatar-bg="{{ avatar_bg }}"
+                            data-time="{{ ag[0].strftime('%d %b %Y • %H:%M WIB') }}"
+                            data-tag="{{ ag[3] }}"
+                            data-status="Terjadwal"
+                            data-note="Sesi pelatihan {{ ag[1] }} akan dilaksanakan di {{ ag[2] }} pada {{ ag[0].strftime('%d %b %Y pukul %H:%M WIB') }}. Pastikan materi dan persiapan teknis sudah siap sebelum sesi dimulai."
+                            data-link="{{ url_for('pelatihan.jadwal') }}"
+                            data-link-label="Buka Jadwal Pelatihan">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="master-avatar" style="background-color: {{ avatar_bg }};">{{ ag[1][:2]|upper }}</span>
+                            <div class="min-w-0">
+                                <div class="master-title text-truncate">{{ ag[1] }}</div>
+                                <div class="master-sub text-truncate">{{ ag[2] }}</div>
+                            </div>
+                        </div>
+                        <span class="master-time-badge">{{ ag[0].strftime('%H:%M') }}</span>
+                    </button>
+                    {% endfor %}
+
+                    <!-- Role Spotlight Item (always available so Master-Detail stays interactive) -->
+                    <button type="button"
+                            class="master-pill-card {{ 'active' if data.agenda|length == 0 else '' }}"
+                            data-search="{{ data.hero_judul|lower }} {{ session.get('nama_role', '')|lower }} progres"
+                            data-title="{{ data.hero_judul }}"
+                            data-subtitle="Ringkasan Peran: {{ session.get('nama_role', 'Anggota') }}"
+                            data-initials="SL"
+                            data-avatar-bg="#F5C6EC"
+                            data-time="{{ p_val }}%"
+                            data-tag="Ringkasan"
+                            data-status="{{ data.label_ring|capitalize }}"
+                            data-note="{{ data.hero_sub }}"
+                            data-link="{% if session.get('role_id') == 1 %}{{ url_for('admin.kelola_pengguna') }}{% elif session.get('role_id') == 2 %}{{ url_for('tryout.index') }}{% elif session.get('role_id') == 3 %}{{ url_for('writeup.evaluasi') }}{% else %}{{ url_for('writeup.evaluasi') }}{% endif %}"
+                            data-link-label="Buka Ringkasan Peran">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="master-avatar" style="background-color: #F5C6EC;">SL</span>
+                            <div class="min-w-0">
+                                <div class="master-title text-truncate">Ringkasan {{ session.get('nama_role', 'Komunitas') }}</div>
+                                <div class="master-sub text-truncate">{{ data.label_ring|capitalize }}: {{ p_val }}%</div>
+                            </div>
+                        </div>
+                        <span class="master-time-badge">{{ p_val }}%</span>
+                    </button>
+
+                    <button type="button"
+                            class="master-pill-card"
+                            data-search="leaderboard peringkat ctf skor"
+                            data-title="Peringkat &amp; Kompetisi CTF"
+                            data-subtitle="Solid Learning Community"
+                            data-initials="LB"
+                            data-avatar-bg="#B8D4F5"
+                            data-time="Live"
+                            data-tag="Kompetisi"
+                            data-status="Aktif"
+                            data-note="Pantau perolehan poin dan jumlah soal Capture The Flag yang telah diselesaikan oleh anggota aktif komunitas."
+                            data-link="{{ url_for('tryout.leaderboard') }}"
+                            data-link-label="Lihat Leaderboard">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="master-avatar" style="background-color: #B8D4F5;">LB</span>
+                            <div class="min-w-0">
+                                <div class="master-title text-truncate">Leaderboard Tryout CTF</div>
+                                <div class="master-sub text-truncate">Peringkat Poin Anggota</div>
+                            </div>
+                        </div>
+                        <span class="master-time-badge">Live</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Large Pastel Pink Detail Card -->
+            <div class="col-12 col-lg-7">
+                <div class="bento-card bento-pink d-flex flex-column justify-content-between" id="detailPanel">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <span class="master-avatar" id="detailAvatar" style="width: 48px; height: 48px; background-color: #FFFFFF;">SL</span>
+                                <div class="min-w-0">
+                                    <h3 class="h5 fw-bold mb-1 border-0 pb-0" id="detailTitle">Memuat Detail...</h3>
+                                    <div class="small fw-medium" id="detailSubtitle" style="color: rgba(20,20,20,0.72);">SIMPATIK SLC</div>
+                                </div>
+                            </div>
+                            <span class="bento-pill-dark" id="detailTag">Agenda</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="bento-pill-tag" id="detailTime">&bull;</span>
+                            <span class="bento-pill-tag" id="detailStatus">Aktif</span>
+                        </div>
+
+                        <div class="detail-note-box mb-3">
+                            <div class="bento-kpi-kicker mb-1">Catatan &amp; Informasi</div>
+                            <p class="mb-0 small lh-base" id="detailNote" style="color: var(--ink-primary);">
+                                Pilih salah satu kartu di sebelah kiri untuk melihat ringkasan agenda atau informasi peran.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span class="small fw-semibold" style="color: rgba(20,20,20,0.68);">Akses langsung ke modul terkait</span>
+                        <a href="{{ url_for('pelatihan.jadwal') }}" id="detailLink" class="btn-matte-cta">
+                            <span id="detailLinkLabel">Buka Halaman</span> &nearr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RIGHT SCHEDULE SIDEBAR (COLUMN 3) ==================== -->
+    <div class="col-12 col-xl-4">
+        <aside class="schedule-panel" aria-label="Jadwal dan Kalender">
+            <!-- Monthly Mini Calendar -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0" id="miniCalTitle">Kalender</h2>
+                    <small class="text-muted" id="miniCalSub">Jadwal Komunitas</small>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <button type="button" class="mini-cal-nav-btn" id="calPrevBtn" aria-label="Bulan sebelumnya">&lsaquo;</button>
+                    <button type="button" class="mini-cal-nav-btn" id="calNextBtn" aria-label="Bulan berikutnya">&rsaquo;</button>
+                </div>
+            </div>
+
+            <div class="mini-cal-grid mb-3" id="miniCalGrid"></div>
+
+            <!-- Full-width Matte Black Pill CTA Button -->
+            {% if session.get('role_id') == 1 %}
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="btn-matte-cta w-100 mb-4">+ Tambah Jadwal</a>
+            {% elif session.get('role_id') == 2 %}
+                <a href="{{ url_for('tryout.index') }}" class="btn-matte-cta w-100 mb-4">+ Buat Event Tryout</a>
+            {% elif session.get('role_id') == 3 %}
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="btn-matte-cta w-100 mb-4">Daftar Pelatihan</a>
+            {% else %}
+                <a href="{{ url_for('writeup.evaluasi') }}" class="btn-matte-cta w-100 mb-4">Evaluasi Kesiapan</a>
+            {% endif %}
+
+            <!-- Vertical Hourly Timeline -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h3 class="h6 fw-bold mb-0 border-0 pb-0">Linimasa Agenda</h3>
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="small fw-bold text-decoration-none" style="color: var(--ink-primary);">Semua &rarr;</a>
+            </div>
+
+            <div class="timeline-list">
+                {% for ag in data.agenda %}
+                <div class="timeline-item" data-agenda-item>
+                    <div class="timeline-hour">{{ ag[0].strftime('%H:%M') }}</div>
+                    <div class="timeline-rail">
+                        <div class="timeline-event-card tone-{{ loop.index0 % 3 }}">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <span class="bento-pill-tag">{{ ag[0].strftime('%d %b') }}</span>
+                                <span class="small fw-bold" style="color: rgba(20,20,20,0.65);">{{ ag[3] }}</span>
+                            </div>
+                            <div class="fw-bold small mb-1">{{ ag[1] }}</div>
+                            <div class="small" style="color: var(--ink-secondary);">{{ ag[2] }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="timeline-event-card tone-2 text-center py-4">
+                    <div class="fw-bold small mb-1">Belum ada agenda terdekat</div>
+                    <div class="small" style="color: var(--ink-secondary);">Tambahkan atau pantau jadwal pada menu Jadwal Pelatihan.</div>
+                </div>
+                {% endfor %}
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // 1. Dynamic Greeting & Date
+    const now = new Date();
+    const hours = now.getHours();
+    const greetingEl = document.getElementById("greetingText");
+    const nama = greetingEl ? greetingEl.getAttribute("data-nama") : "";
+
+    let sapaan = "Selamat Malam";
+    if (hours >= 4 && hours < 11) sapaan = "Selamat Pagi";
+    else if (hours >= 11 && hours < 15) sapaan = "Selamat Siang";
+    else if (hours >= 15 && hours < 18) sapaan = "Selamat Sore";
+
+    if (greetingEl) greetingEl.textContent = `${sapaan}, ${nama}`;
+
+    const fullDate = now.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+    const subEl = document.getElementById("topbarSubDate");
+    if (subEl) {
+        const currentRole = subEl.textContent.split("•").pop().trim();
+        subEl.textContent = `${fullDate} • ${currentRole}`;
+    }
+
+    // 2. Interactive Master-Detail Selection
+    const masterCards = Array.from(document.querySelectorAll(".master-pill-card"));
+    const detailAvatar = document.getElementById("detailAvatar");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailSubtitle = document.getElementById("detailSubtitle");
+    const detailTag = document.getElementById("detailTag");
+    const detailTime = document.getElementById("detailTime");
+    const detailStatus = document.getElementById("detailStatus");
+    const detailNote = document.getElementById("detailNote");
+    const detailLink = document.getElementById("detailLink");
+    const detailLinkLabel = document.getElementById("detailLinkLabel");
+
+    function selectMasterCard(card) {
+        if (!card) return;
+        masterCards.forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+
+        if (detailAvatar) {
+            detailAvatar.textContent = card.dataset.initials || "SL";
+            detailAvatar.style.backgroundColor = card.dataset.avatarBg || "#FFFFFF";
+        }
+        if (detailTitle) detailTitle.textContent = card.dataset.title || "";
+        if (detailSubtitle) detailSubtitle.textContent = card.dataset.subtitle || "";
+        if (detailTag) detailTag.textContent = card.dataset.tag || "Info";
+        if (detailTime) detailTime.textContent = card.dataset.time || "-";
+        if (detailStatus) detailStatus.textContent = card.dataset.status || "Aktif";
+        if (detailNote) detailNote.textContent = card.dataset.note || "";
+        if (detailLink) detailLink.setAttribute("href", card.dataset.link || "#");
+        if (detailLinkLabel) detailLinkLabel.textContent = card.dataset.linkLabel || "Buka Halaman";
+    }
+
+    masterCards.forEach((card) => {
+        card.addEventListener("click", () => selectMasterCard(card));
+    });
+    const initialCard = document.querySelector(".master-pill-card.active") || masterCards[0];
+    if (initialCard) selectMasterCard(initialCard);
+
+    // 3. Topbar Search & Filter Pills
+    const searchInput = document.getElementById("dashSearchInput");
+    const filterButtons = document.querySelectorAll("#dashFilterPills button[data-filter]");
+    const metricsSection = document.getElementById("bentoMetricsSection");
+    const masterDetailSection = document.getElementById("bentoMasterDetailSection");
+
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+            const q = searchInput.value.trim().toLowerCase();
+            let firstVisible = null;
+            masterCards.forEach((card) => {
+                const hay = (card.dataset.search || "").toLowerCase();
+                const match = !q || hay.includes(q);
+                card.classList.toggle("d-none", !match);
+                if (match && !firstVisible) firstVisible = card;
+            });
+            if (firstVisible && document.querySelector(".master-pill-card.active.d-none")) {
+                selectMasterCard(firstVisible);
+            }
+        });
+    }
+
+    filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            filterButtons.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            const mode = btn.dataset.filter;
+            if (metricsSection) metricsSection.classList.toggle("d-none", mode === "agenda");
+            if (masterDetailSection) masterDetailSection.classList.toggle("d-none", mode === "metrics");
+        });
+    });
+
+    // 4. Interactive Monthly Mini Calendar (with Pastel Pink Active Date Highlight)
+    const agendaDates = new Set([
+        {% for ag in data.agenda %}
+        "{{ ag[0].strftime('%Y-%m-%d') }}"{{ "," if not loop.last else "" }}
+        {% endfor %}
+    ]);
+
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    let selectedDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    const calTitleEl = document.getElementById("miniCalTitle");
+    const calSubEl = document.getElementById("miniCalSub");
+    const calGridEl = document.getElementById("miniCalGrid");
+    const prevBtn = document.getElementById("calPrevBtn");
+    const nextBtn = document.getElementById("calNextBtn");
+
+    function renderMiniCal() {
+        if (!calGridEl) return;
+        const viewDate = new Date(calYear, calMonth, 1);
+        if (calTitleEl) {
+            calTitleEl.textContent = viewDate.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+        }
+
+        const dowLabels = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+        let html = dowLabels.map((d) => `<div class="mini-cal-dow">${d}</div>`).join("");
+
+        const firstDayIdx = viewDate.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        for (let i = 0; i < firstDayIdx; i++) {
+            html += `<span class="mini-cal-day empty" aria-hidden="true"></span>`;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            const isSelected = iso === selectedDateStr;
+            const hasEvent = agendaDates.has(iso);
+            html += `<button type="button" class="mini-cal-day ${isSelected ? "selected" : ""} ${hasEvent ? "has-event" : ""}" data-iso="${iso}">${day}</button>`;
+        }
+
+        calGridEl.innerHTML = html;
+
+        calGridEl.querySelectorAll(".mini-cal-day[data-iso]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                selectedDateStr = btn.dataset.iso;
+                if (calSubEl) {
+                    const picked = new Date(selectedDateStr + "T00:00:00");
+                    calSubEl.textContent = picked.toLocaleDateString("id-ID", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "short"
+                    });
+                }
+                renderMiniCal();
+            });
+        });
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+            calMonth--;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            renderMiniCal();
+        });
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+            calMonth++;
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderMiniCal();
+        });
+    }
+    renderMiniCal();
+})();
+</script>
+{% endblock %}

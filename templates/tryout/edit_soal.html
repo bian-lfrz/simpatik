@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Soal Tryout - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Edit Soal Tryout</h1>
+        <p>Perbarui deskripsi, poin, hint, atau flag Challenge.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('tryout.detail', tryout_id=soal[7]) }}" class="pill-btn-glass">&larr; Kembali</a>
+    </div>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <h3>Detail Soal Challenge</h3>
+    <form action="{{ url_for('tryout.edit_soal', challenge_id=soal[0]) }}" method="POST" class="row g-3">
+        <input type="hidden" name="tryout_id" value="{{ soal[7] }}">
+
+        <div class="col-12">
+            <label class="form-label">Judul Soal</label>
+            <input type="text" class="form-control" name="judul" value="{{ soal[1] }}" required>
+        </div>
+
+        <div class="col-12 col-sm-6">
+            <label class="form-label">Kategori (ENUM)</label>
+            <div class="combo-wrapper" id="kategoriCombo">
+                <input type="text" class="form-control" name="kategori" id="inputKategori" value="{{ soal[2] }}" autocomplete="off" readonly required placeholder="Klik untuk pilih kategori" style="cursor: pointer;">
+                <button type="button" class="combo-toggle" id="btnExpandKategori" title="Tampilkan Daftar Kategori">&#9662;</button>
+                <div class="combo-list" id="listKategori">
+                    {% for kat in kategori_enum %}
+                        <div class="combo-item" data-value="{{ kat }}">{{ kat }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6">
+            <label class="form-label">Poin</label>
+            <input type="number" class="form-control" name="poin" value="{{ soal[5] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Flag</label>
+            <input type="text" class="form-control" name="flags" value="{{ soal[4] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Link Attachment</label>
+            <input type="text" class="form-control" name="link_attachment" value="{{ soal[6] }}">
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Hint / Petunjuk Bantuan (Opsional)</label>
+            <input type="text" class="form-control" name="hint" value="{{ soal[8] or '' }}" placeholder="Kosongkan jika tidak ada hint">
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deskripsi Soal</label>
+            <textarea name="deskripsi" class="form-control" rows="3" required>{{ soal[3] }}</textarea>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <a href="{{ url_for('tryout.detail', tryout_id=soal[7]) }}" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const inputKat = document.getElementById('inputKategori');
+const btnExpand = document.getElementById('btnExpandKategori');
+const listKat = document.getElementById('listKategori');
+
+if (inputKat && btnExpand && listKat) {
+    const items = listKat.querySelectorAll('.combo-item');
+
+    const toggleList = (e) => {
+        e.stopPropagation();
+        items.forEach(item => item.style.display = 'block');
+        listKat.classList.toggle('show');
+    };
+
+    inputKat.addEventListener('click', toggleList);
+    btnExpand.addEventListener('click', toggleList);
+
+    items.forEach(item => {
+        item.addEventListener('click', () => {
+            inputKat.value = item.getAttribute('data-value');
+            listKat.classList.remove('show');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!document.getElementById('kategoriCombo').contains(e.target)) {
+            listKat.classList.remove('show');
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Write-Up &amp; Penilaian - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Laporan Teknis (Write-Up)</h1>
+        <p>
+            {% if kelas_terpilih %}
+                Kelas: <strong>{{ kelas_terpilih[1] }}</strong> &bull; {{ kelas_terpilih[3] }}
+            {% else %}
+                Pilih kelas pelatihan di bawah ini untuk melihat atau memeriksa dokumentasi Write-Up.
+            {% endif %}
+        </p>
+    </div>
+    <div class="topbar-pills">
+        {% if kelas_terpilih %}
+        <a href="{{ url_for('writeup.index') }}" class="pill-btn-glass">&larr; Daftar Kelas</a>
+        {% endif %}
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">Dashboard</a>
+        <a href="{{ url_for('tryout.leaderboard') }}" class="pill-btn-solid">Leaderboard</a>
+    </div>
+</div>
+
+{% if not kelas_terpilih %}
+<!-- TAHAP 1: PILIH KELAS PELATIHAN -->
+<div class="row g-3">
+    {% for k in daftar_kelas %}
+    {% set tone = ['bento-pink', 'bento-yellow', 'bento-blue', 'bento-olive'][loop.index0 % 4] %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="bento-card {{ tone }} d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <span class="bento-pill-dark">Kelas #{{ k[0] }}</span>
+                    <span class="bento-pill-tag tabular-nums">{{ k[2].strftime('%d %b %Y') if k[2] else '-' }}</span>
+                </div>
+                <h3 class="h5 fw-bold mb-1 border-0 pb-0">{{ k[1] }}</h3>
+                <p class="small mb-3" style="color: rgba(20,20,20,0.74);">
+                    {{ k[3] }} &bull; {{ k[4] or 'Dokumentasi latihan kelas' }}
+                </p>
+            </div>
+
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="bento-pill-tag">Write-Up: {{ k[5] }}</span>
+                    <span class="bento-pill-tag">Dinilai: {{ k[6] }}</span>
+                    {% if session.get('role_id') == 4 %}
+                    <span class="bento-pill-tag">Peserta: {{ k[7] }}</span>
+                    {% endif %}
+                </div>
+                <a href="{{ url_for('writeup.index', pelatihan_id=k[0]) }}" class="btn-matte-cta w-100">
+                    Buka Write-Up Kelas &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card text-center py-5">
+            <h5 class="fw-bold mb-1">Belum ada kelas pelatihan tersedia</h5>
+            <p class="text-secondary mb-3">
+                {% if session.get('role_id') == 3 %}
+                    Pastikan pendaftaran pelatihan Anda sudah berstatus <strong>Diterima</strong> oleh Admin.
+                {% else %}
+                    Admin belum menambahkan jadwal kelas pelatihan.
+                {% endif %}
+            </p>
+            {% if session.get('role_id') == 3 %}
+            <div>
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="btn btn-primary">Lihat Jadwal Pelatihan</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- TAHAP 2: DETAIL WRITE-UP DI DALAM KELAS TERPILIH -->
+<div class="card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h3 class="mb-0 pb-0 border-0">Peserta Terdaftar di Kelas Ini ({{ peserta_kelas|length }} Anggota)</h3>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+        {% for p in peserta_kelas %}
+            <span class="badge badge-pink">{{ p[1] }} (@{{ p[2] }})</span>
+        {% else %}
+            <span class="small text-secondary">Belum ada anggota berstatus Diterima pada kelas ini.</span>
+        {% endfor %}
+    </div>
+</div>
+
+{% if session.get('role_id') == 3 %}
+<div class="card">
+    <h3>Kumpulkan Write-Up Baru &mdash; {{ kelas_terpilih[1] }}</h3>
+    <form method="POST" action="{{ url_for('writeup.index', pelatihan_id=kelas_terpilih[0]) }}" class="row g-3">
+        <input type="hidden" name="pelatihan_id" value="{{ kelas_terpilih[0] }}">
+        <div class="col-12 col-md-5">
+            <label class="form-label">Judul Write-Up</label>
+            <input type="text" name="judul_writeup" class="form-control" placeholder="Contoh: Write-Up Konfigurasi DNS & Hardening SSH" required>
+        </div>
+        <div class="col-12 col-md-5">
+            <label class="form-label">Link Dokumentasi (Google Docs / Drive / GitHub)</label>
+            <input type="url" name="link_dokumen" class="form-control" placeholder="https://docs.google.com/..." required>
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">+ Kirim</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h3>Daftar Write-Up &mdash; {{ kelas_terpilih[1] }}</h3>
+
+    <form method="GET" action="{{ url_for('writeup.index') }}" class="row g-2 align-items-center mb-3">
+        <input type="hidden" name="pelatihan_id" value="{{ kelas_terpilih[0] }}">
+        <div class="col-12 col-md-6">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Cari judul write-up, pengirim, atau komentar...">
+        </div>
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {% if urut == 'terbaru' %}selected{% endif %}>Urutkan: Kirim Terbaru</option>
+                <option value="terlama" {% if urut == 'terlama' %}selected{% endif %}>Urutkan: Kirim Terlama</option>
+                <option value="skor_desc" {% if urut == 'skor_desc' %}selected{% endif %}>Urutkan: Skor Tertinggi</option>
+                <option value="skor_asc" {% if urut == 'skor_asc' %}selected{% endif %}>Urutkan: Skor Terendah</option>
+                <option value="judul_asc" {% if urut == 'judul_asc' %}selected{% endif %}>Urutkan: Judul (A - Z)</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('writeup.index', pelatihan_id=kelas_terpilih[0]) }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tanggal Kirim</th>
+                    {% if session.get('role_id') == 4 %}
+                    <th>Pengirim</th>
+                    {% endif %}
+                    <th>Judul Write-Up</th>
+                    <th>Dokumen</th>
+                    <th>Skor</th>
+                    <th>Ringkasan Komentar</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in daftar_writeup %}
+                <tr>
+                    <td class="small tabular-nums">{{ w[3].strftime('%d-%m-%Y %H:%M') if w[3] else '-' }}</td>
+                    {% if session.get('role_id') == 4 %}
+                    <td>
+                        <div class="fw-bold">{{ w[7] }}</div>
+                        <small class="text-secondary">@{{ w[8] }}</small>
+                    </td>
+                    {% endif %}
+                    <td><strong>{{ w[1] }}</strong></td>
+                    <td>
+                        <a href="{{ w[2] }}" target="_blank" class="btn btn-sm btn-secondary">Buka Dokumen</a>
+                    </td>
+                    <td>
+                        {% if w[4] is not none %}
+                            <span class="badge badge-success">{{ w[4] }} / 100</span>
+                        {% else %}
+                            <span class="badge badge-warning">Belum Dinilai</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-secondary" style="max-width: 280px;">
+                        {{ (w[5][:90] ~ '...') if (w[5] and w[5]|length > 90) else (w[5] or '-') }}
+                    </td>
+                    <td class="action-cell">
+                        {% if session.get('role_id') == 4 %}
+                            <a href="{{ url_for('writeup.periksa', writeup_id=w[0]) }}" class="btn btn-sm btn-primary">
+                                {{ 'Edit Nilai & Komentar' if w[4] is not none else 'Periksa & Nilai' }} &rarr;
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('writeup.periksa', writeup_id=w[0]) }}" class="btn btn-sm btn-secondary">
+                                Lihat Detail
+                            </a>
+                            {% if w[4] is none %}
+                            <a href="{{ url_for('writeup.hapus_writeup', writeup_id=w[0], pelatihan_id=kelas_terpilih[0]) }}"
+                               onclick="return confirm('Hapus Write-Up ini?')"
+                               class="btn btn-sm btn-danger">Hapus</a>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ 7 if session.get('role_id') == 4 else 6 }}" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada dokumen Write-Up yang sesuai filter.' if q else 'Belum ada dokumen Write-Up yang dikumpulkan pada kelas ini.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

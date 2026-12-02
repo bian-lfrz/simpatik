@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Jadwal Pelatihan - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Edit Jadwal Pelatihan</h1>
+        <p>Perbarui informasi jadwal pelatihan.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('pelatihan.jadwal') }}" class="pill-btn-glass">&larr; Kembali</a>
+    </div>
+</div>
+
+<div class="card" style="max-width: 620px;">
+    <h3>Informasi Jadwal</h3>
+    <form action="{{ url_for('pelatihan.edit_jadwal', id=item[0]) }}" method="POST" class="row g-3">
+        <div class="col-12">
+            <label class="form-label">Nama Pelatihan</label>
+            <input type="text" class="form-control" name="nama_pelatihan" value="{{ item[1] }}" required>
+        </div>
+
+        <div class="col-12 col-sm-6">
+            <label class="form-label">Tanggal &amp; Waktu</label>
+            <input type="datetime-local" class="form-control" name="tanggal_waktu" value="{{ item[2].strftime('%Y-%m-%dT%H:%M') }}" required>
+        </div>
+
+        <div class="col-12 col-sm-6">
+            <label class="form-label">Lokasi</label>
+            <input type="text" class="form-control" name="lokasi" value="{{ item[3] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deskripsi</label>
+            <textarea name="deskripsi" class="form-control" rows="3">{{ item[4] or '' }}</textarea>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <a href="{{ url_for('pelatihan.jadwal') }}" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

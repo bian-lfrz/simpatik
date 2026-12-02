@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Tryout CTF - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Tryout &amp; Latihan Kompetisi IT</h1>
+        <p>Daftar sesi tryout berbasis Capture The Flag (CTF) untuk mengasah kemampuan teknis.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+        <a href="{{ url_for('tryout.leaderboard') }}" class="pill-btn-solid">Leaderboard</a>
+    </div>
+</div>
+
+<!-- Form Buat Event Tryout (Khusus Pemateri) -->
+{% if session['role_id'] == 2 %}
+<div class="card">
+    <h3>Buat Event Tryout Baru</h3>
+    <form action="{{ url_for('tryout.index') }}" method="POST" class="row g-3">
+        <div class="col-12 col-md-6">
+            <label class="form-label">Pelatihan Terkait</label>
+            <select name="pelatih_id" class="form-select" required>
+                <option value="">-- Pilih Pelatihan --</option>
+                {% for pl in daftar_pelatihan %}
+                    <option value="{{ pl[0] }}">{{ pl[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Judul Event Tryout</label>
+            <input type="text" class="form-control" name="judul_tryout" required placeholder="Contoh: Tryout Persiapan LKS ITNSA #1">
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Waktu Mulai</label>
+            <input type="datetime-local" class="form-control" name="waktu_mulai" required>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Waktu Selesai</label>
+            <input type="datetime-local" class="form-control" name="waktu_selesai" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deskripsi Tryout</label>
+            <textarea name="deskripsi" class="form-control" rows="2" placeholder="Keterangan cakupan materi atau aturan tryout"></textarea>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">+ Buat Event Tryout</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Daftar Event Tryout -->
+<div class="card">
+    <h3>Daftar Event Tryout</h3>
+
+    <form action="{{ url_for('tryout.index') }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}" placeholder="Cari judul tryout, nama pelatihan, atau deskripsi...">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {{ 'selected' if urut == 'terbaru' else '' }}>Urutkan: Jadwal Terbaru</option>
+                <option value="terlama" {{ 'selected' if urut == 'terlama' else '' }}>Urutkan: Jadwal Terlama</option>
+                <option value="judul_asc" {{ 'selected' if urut == 'judul_asc' else '' }}>Judul Tryout (A - Z)</option>
+                <option value="judul_desc" {{ 'selected' if urut == 'judul_desc' else '' }}>Judul Tryout (Z - A)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('tryout.index') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Pelatihan</th>
+                    <th>Judul Tryout</th>
+                    <th>Jadwal Pelaksanaan</th>
+                    <th>Deskripsi</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in daftar_tryout %}
+                <tr>
+                    <td>{{ t[0] }}</td>
+                    <td><span class="badge badge-pink">{{ t[5] }}</span></td>
+                    <td><strong>{{ t[1] }}</strong></td>
+                    <td class="tabular-nums">
+                        {{ t[2].strftime('%d-%m-%Y %H:%M') }}<br>
+                        <small class="text-secondary">s/d {{ t[3].strftime('%d-%m-%Y %H:%M') }}</small>
+                    </td>
+                    <td class="small text-secondary">{{ t[4] or '-' }}</td>
+                    <td class="action-cell">
+                        <a href="{{ url_for('tryout.detail', tryout_id=t[0]) }}" class="btn btn-sm btn-primary">
+                            {% if session['role_id'] == 3 %}Kerjakan Soal{% else %}Lihat Soal &amp; Hasil{% endif %}
+                        </a>
+                        {% if session['role_id'] == 2 %}
+                            <a href="{{ url_for('tryout.hapus_tryout', id=t[0]) }}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Hapus event tryout {{ t[1] }}?')">Hapus</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada event tryout yang cocok dengan pencarian.' if q else 'Belum ada event tryout tersedia.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

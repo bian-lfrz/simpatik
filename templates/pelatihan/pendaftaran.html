@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Data Pendaftaran Pelatihan - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>{{ 'Pendaftaran Pelatihan Saya' if session['role_id'] == 3 else 'Data Pendaftaran Pelatihan' }}</h1>
+        <p>
+            {% if kelas_filter %}
+                Menampilkan peserta untuk kelas: <strong>{{ kelas_filter[1] }}</strong>
+            {% elif session['role_id'] == 3 %}
+                Pantau status verifikasi atau batalkan pengajuan pendaftaran kelas Anda.
+            {% else %}
+                Verifikasi (Terima / Tolak) pendaftaran anggota pada setiap kelas pelatihan.
+            {% endif %}
+        </p>
+    </div>
+    <div class="topbar-pills">
+        {% if pelatihan_id %}
+            <a href="{{ url_for('pelatihan.pendaftaran') }}" class="pill-btn-glass">Semua Kelas</a>
+        {% endif %}
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+        <a href="{{ url_for('pelatihan.jadwal') }}" class="pill-btn-solid">Jadwal Pelatihan</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="mb-0 pb-0 border-0">
+            {% if kelas_filter %}
+                Peserta Terdaftar &mdash; {{ kelas_filter[1] }}
+            {% else %}
+                Daftar Pendaftaran
+            {% endif %}
+        </h3>
+        {% if pelatihan_id %}
+            <a href="{{ url_for('pelatihan.pendaftaran') }}" class="btn btn-sm btn-secondary">Tampilkan Semua Kelas</a>
+        {% endif %}
+    </div>
+
+    <form action="{{ url_for('pelatihan.pendaftaran') }}" method="GET" class="row g-2 align-items-center mb-3">
+        {% if pelatihan_id %}
+            <input type="hidden" name="pelatihan_id" value="{{ pelatihan_id }}">
+        {% endif %}
+
+        <div class="col-12 col-md-4">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}"
+                   placeholder="{{ 'Cari nama pelatihan atau lokasi...' if session['role_id'] == 3 else 'Cari nama anggota, username, atau pelatihan...' }}">
+        </div>
+
+        <div class="col-6 col-md-3">
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">Semua Status</option>
+                <option value="Menunggu" {{ 'selected' if status_filter == 'Menunggu' else '' }}>Menunggu</option>
+                <option value="Diterima" {{ 'selected' if status_filter == 'Diterima' else '' }}>Diterima</option>
+                <option value="Ditolak" {{ 'selected' if status_filter == 'Ditolak' else '' }}>Ditolak</option>
+                <option value="Dibatalkan" {{ 'selected' if status_filter == 'Dibatalkan' else '' }}>Dibatalkan</option>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {{ 'selected' if urut == 'terbaru' else '' }}>Urutkan: Daftar Terbaru</option>
+                <option value="terlama" {{ 'selected' if urut == 'terlama' else '' }}>Urutkan: Daftar Terlama</option>
+                <option value="pelatihan_asc" {{ 'selected' if urut == 'pelatihan_asc' else '' }}>Nama Pelatihan (A - Z)</option>
+                <option value="status_asc" {{ 'selected' if urut == 'status_asc' else '' }}>Status Pendaftaran</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or status_filter or pelatihan_id or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('pelatihan.pendaftaran', pelatihan_id=pelatihan_id) if pelatihan_id else url_for('pelatihan.pendaftaran') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tanggal Daftar</th>
+                    {% if session['role_id'] != 3 %}
+                        <th>Nama Anggota</th>
+                    {% endif %}
+                    <th>Kelas Pelatihan</th>
+                    <th>Jadwal Kelas</th>
+                    {% if session['role_id'] == 3 %}
+                        <th>Lokasi</th>
+                    {% endif %}
+                    <th>Status</th>
+                    {% if session['role_id'] in [1, 3] %}
+                        <th>Aksi</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for pd in data_pendaftaran %}
+                <tr>
+                    <td>{{ pd[0] }}</td>
+                    <td class="small tabular-nums">{{ pd[1].strftime('%d-%m-%Y %H:%M') }}</td>
+
+                    {% if session['role_id'] != 3 %}
+                        <td><strong>{{ pd[5] }}</strong> <small class="text-secondary">({{ pd[6] }})</small></td>
+                    {% endif %}
+
+                    <td><strong>{{ pd[3] }}</strong></td>
+                    <td class="small tabular-nums">{{ pd[4].strftime('%d-%m-%Y %H:%M') }} WIB</td>
+
+                    {% if session['role_id'] == 3 %}
+                        <td>{{ pd[5] }}</td>
+                    {% endif %}
+
+                    <td>
+                        {% if pd[2] == 'Diterima' %}
+                            <span class="badge badge-success">Diterima</span>
+                        {% elif pd[2] == 'Ditolak' %}
+                            <span class="badge badge-danger">Ditolak</span>
+                        {% elif pd[2] == 'Dibatalkan' %}
+                            <span class="badge">Dibatalkan</span>
+                        {% else %}
+                            <span class="badge badge-warning">Menunggu</span>
+                        {% endif %}
+                    </td>
+
+                    {% if session['role_id'] == 1 %}
+                    <td>
+                        {% if pd[2] == 'Dibatalkan' %}
+                            <small class="text-secondary">Dibatalkan oleh anggota</small>
+                        {% else %}
+                            <div class="action-cell">
+                                {% if pd[2] != 'Diterima' %}
+                                    <a href="{{ url_for('pelatihan.ubah_status_pendaftaran', id=pd[0], status_baru='Diterima') }}"
+                                       class="btn btn-sm btn-primary">Terima</a>
+                                {% endif %}
+                                {% if pd[2] != 'Ditolak' %}
+                                    <a href="{{ url_for('pelatihan.ubah_status_pendaftaran', id=pd[0], status_baru='Ditolak') }}"
+                                       class="btn btn-sm btn-danger"
+                                       onclick="return confirm('Tolak pendaftaran anggota ini?')">Tolak</a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+
+                    {% if session['role_id'] == 3 %}
+                    <td>
+                        {% if pd[2] == 'Menunggu' %}
+                            <div class="action-cell">
+                                <form action="{{ url_for('pelatihan.ubah_pilihan_anggota', id=pd[0]) }}" method="POST" class="d-flex gap-2 align-items-center">
+                                    <select name="pelatihan_id" class="form-select form-select-sm" style="width: auto;">
+                                        {% for pl in daftar_pelatihan %}
+                                            <option value="{{ pl[0] }}" {{ 'selected' if pl[0] == pd[6] else '' }}>{{ pl[1] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-warning">Ubah</button>
+                                </form>
+                                <a href="{{ url_for('pelatihan.batal_pendaftaran', id=pd[0]) }}"
+                                   class="btn btn-sm btn-danger"
+                                   onclick="return confirm('Batalkan pendaftaran Anda pada kelas ini?')">Batalkan</a>
+                            </div>
+                        {% elif pd[2] == 'Dibatalkan' %}
+                            <small class="text-secondary">Dibatalkan oleh Anda</small>
+                        {% else %}
+                            <small class="text-secondary">Sudah diverifikasi Admin</small>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada data pendaftaran yang sesuai filter.' if (q or status_filter or pelatihan_id) else 'Belum ada data pendaftaran pelatihan.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard Tryout - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Leaderboard Peringkat Anggota</h1>
+        <p>Peringkat perolehan poin anggota SLC berdasarkan hasil pengerjaan soal Tryout.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Klasemen Poin CTF</h3>
+
+    <form action="{{ url_for('tryout.leaderboard') }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}" placeholder="Cari nama anggota atau username...">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="poin_desc" {{ 'selected' if urut == 'poin_desc' else '' }}>Urutkan: Poin Tertinggi</option>
+                <option value="poin_asc" {{ 'selected' if urut == 'poin_asc' else '' }}>Urutkan: Poin Terendah</option>
+                <option value="solve_desc" {{ 'selected' if urut == 'solve_desc' else '' }}>Soal Terpecahkan Terbanyak</option>
+                <option value="nama_asc" {{ 'selected' if urut == 'nama_asc' else '' }}>Nama Anggota (A - Z)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'poin_desc') %}
+                <a href="{{ url_for('tryout.leaderboard') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 110px;">Peringkat</th>
+                    <th>Nama Anggota</th>
+                    <th>Username</th>
+                    <th>Soal Terpecahkan</th>
+                    <th>Total Poin</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in peringkat %}
+                <tr>
+                    <td>
+                        {% if loop.index == 1 %}
+                            <span class="badge badge-warning">#1 Juara 1</span>
+                        {% elif loop.index == 2 %}
+                            <span class="badge badge-pink">#2</span>
+                        {% elif loop.index == 3 %}
+                            <span class="badge badge-info">#3</span>
+                        {% else %}
+                            <strong>#{{ loop.index }}</strong>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ p[1] }}</strong></td>
+                    <td class="text-secondary">@{{ p[2] }}</td>
+                    <td>{{ p[4] }} Soal</td>
+                    <td class="tabular-nums"><strong>{{ p[3] }} Poin</strong></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada data anggota yang cocok dengan pencarian.' if q else 'Belum ada data anggota.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

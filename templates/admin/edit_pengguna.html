@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Pengguna - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Edit Data &amp; Role Pengguna</h1>
+        <p>Perbarui informasi akun atau ubah hak akses pengguna.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('admin.kelola_pengguna') }}" class="pill-btn-glass">&larr; Kembali</a>
+    </div>
+</div>
+
+<div class="card" style="max-width: 580px;">
+    <h3>Informasi Akun</h3>
+    <form action="{{ url_for('admin.edit_pengguna', id=user[0]) }}" method="POST" class="row g-3">
+        <div class="col-12">
+            <label class="form-label">Username</label>
+            <input type="text" value="{{ user[1] }}" disabled class="form-control input-disabled">
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" class="form-control" name="nama_lengkap" value="{{ user[2] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" name="email" value="{{ user[3] }}" required>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Hak Akses (Role)</label>
+            <select name="role_id" class="form-select" required>
+                {% for role in daftar_role %}
+                    <option value="{{ role[0] }}" {% if role[0] == user[4] %}selected{% endif %}>
+                        {{ role[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Reset Password <small class="fw-normal text-secondary">(Kosongkan jika tidak diubah)</small></label>
+            <input type="text" class="form-control" name="password" placeholder="Masukkan password baru">
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <a href="{{ url_for('admin.kelola_pengguna') }}" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

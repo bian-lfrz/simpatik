@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Latihan Modul - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Latihan: {{ modul[1] }}</h1>
+        <p>Pelatihan: <strong>{{ modul[5] }}</strong> &bull; Deadline: {{ modul[3].strftime('%d-%m-%Y %H:%M') }}</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('materi.index', pelatihan_id=modul[6]) }}" class="pill-btn-glass">&larr; Kembali ke Kelas</a>
+        <a href="{{ modul[2] }}" target="_blank" class="pill-btn-solid">Unduh Modul &nearr;</a>
+    </div>
+</div>
+
+<div class="bento-card bento-yellow mb-4">
+    <div class="bento-kpi-kicker mb-1">Instruksi Pengerjaan</div>
+    <p class="mb-0 fw-medium">{{ modul[4] or 'Kerjakan latihan sesuai modul pembelajaran.' }}</p>
+</div>
+
+<!-- Form Kumpul Jawaban (Khusus Anggota) -->
+{% if session['role_id'] == 3 %}
+<div class="card" style="max-width: 640px;">
+    <h3>Kumpulkan Jawaban Latihan</h3>
+    <form action="{{ url_for('materi.latihan', modul_id=modul[0]) }}" method="POST" class="row g-3">
+        <div class="col-12">
+            <label class="form-label">Link Jawaban (Google Drive / GitHub / Docs)</label>
+            <input type="url" class="form-control" name="link_jawaban" required placeholder="https://drive.google.com/...">
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Catatan Anggota (Opsional)</label>
+            <textarea name="catatan_anggota" class="form-control" rows="2" placeholder="Keterangan singkat hasil pengerjaan"></textarea>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Kirim / Perbarui Jawaban</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Daftar Hasil Pengumpulan -->
+<div class="card">
+    <h3>{% if session['role_id'] == 3 %}Status &amp; Nilai Latihan Saya{% else %}Daftar Pengumpulan Latihan Anggota{% endif %}</h3>
+
+    <form action="{{ url_for('materi.latihan', modul_id=modul[0]) }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}"
+                   placeholder="{{ 'Cari catatan jawaban atau catatan penilai...' if session['role_id'] == 3 else 'Cari nama anggota atau catatan jawaban...' }}">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {{ 'selected' if urut == 'terbaru' else '' }}>Urutkan: Submit Terbaru</option>
+                <option value="terlama" {{ 'selected' if urut == 'terlama' else '' }}>Urutkan: Submit Terlama</option>
+                <option value="nilai_desc" {{ 'selected' if urut == 'nilai_desc' else '' }}>Nilai Tertinggi</option>
+                <option value="nilai_asc" {{ 'selected' if urut == 'nilai_asc' else '' }}>Nilai Terendah</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('materi.latihan', modul_id=modul[0]) }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Nama Anggota</th>
+                    <th>Waktu Submit</th>
+                    <th>File Jawaban</th>
+                    <th>Catatan Anggota</th>
+                    <th>Nilai</th>
+                    <th>Catatan Penilai</th>
+                    {% if session['role_id'] in [2, 4] %}
+                        <th>Input Nilai</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for pg in daftar_pengumpulan %}
+                <tr>
+                    <td><strong>{{ pg[6] }}</strong></td>
+                    <td class="small tabular-nums">{{ pg[3].strftime('%d-%m-%Y %H:%M') }}</td>
+                    <td><a href="{{ pg[1] }}" target="_blank" class="btn btn-sm btn-secondary">Buka Jawaban</a></td>
+                    <td>{{ pg[2] or '-' }}</td>
+                    <td><span class="badge badge-success">{{ pg[4] }}</span></td>
+                    <td>{{ pg[5] or '-' }}</td>
+
+                    {% if session['role_id'] in [2, 4] %}
+                    <td>
+                        <form action="{{ url_for('materi.nilai_latihan', pengumpulan_id=pg[0]) }}" method="POST" class="d-flex gap-2 align-items-center">
+                            <input type="hidden" name="modul_id" value="{{ modul[0] }}">
+                            <input type="number" name="nilai" step="0.01" min="0" max="100" value="{{ pg[4] }}" class="form-control form-control-sm" style="width: 78px;" required>
+                            <input type="text" name="catatan_penilai" value="{{ pg[5] or '' }}" placeholder="Catatan" class="form-control form-control-sm" style="width: 135px;">
+                            <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada data pengumpulan yang cocok dengan pencarian.' if q else 'Belum ada jawaban yang dikumpulkan.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

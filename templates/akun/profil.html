@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Profil Akun - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Profil Akun Pribadi</h1>
+        <p>Lihat dan perbarui informasi akun Anda.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-7">
+        <div class="card mb-0">
+            <h3>Informasi Profil</h3>
+            <form action="{{ url_for('akun.profil') }}" method="POST" class="row g-3">
+                <div class="col-12 col-sm-6">
+                    <label class="form-label">Username (Tidak dapat diubah)</label>
+                    <input type="text" value="{{ user[1] }}" disabled class="form-control input-disabled">
+                </div>
+
+                <div class="col-12 col-sm-6">
+                    <label class="form-label">Role Akun</label>
+                    <input type="text" value="{{ user[4] }}" disabled class="form-control input-disabled">
+                </div>
+
+                <div class="col-12">
+                    <label for="nama_lengkap" class="form-label">Nama Lengkap</label>
+                    <input type="text" class="form-control" id="nama_lengkap" name="nama_lengkap" value="{{ user[2] }}" required>
+                </div>
+
+                <div class="col-12">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" name="email" value="{{ user[3] }}" required>
+                </div>
+
+                <div class="col-12">
+                    <label for="password" class="form-label">Password Baru <small class="fw-normal text-secondary">(Kosongkan jika tidak ingin mengganti)</small></label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Masukkan password baru">
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="bento-card bento-pink mb-3">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="master-avatar" style="width: 52px; height: 52px; background-color: #FFFFFF;">
+                    {{ (user[2] or 'U')[0]|upper }}
+                </span>
+                <div>
+                    <div class="fw-bold fs-5">{{ user[2] }}</div>
+                    <span class="bento-pill-dark">{{ user[4] }}</span>
+                </div>
+            </div>
+            <p class="small mb-0" style="color: rgba(20,20,20,0.75);">
+                Pastikan email dan nama lengkap Anda selalu mutakhir agar pencatatan sertifikat, evaluasi, dan leaderboard akurat.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Kelola Pengguna - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Manajemen Pengguna</h1>
+        <p>Kelola akun pengguna dan ubah hak akses (role) anggota SLC.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+        <a href="{{ url_for('tryout.leaderboard') }}" class="pill-btn-solid">Leaderboard</a>
+    </div>
+</div>
+
+<!-- Form Tambah Pengguna -->
+<div class="card">
+    <h3>Tambah Pengguna Baru</h3>
+    <form action="{{ url_for('admin.kelola_pengguna') }}" method="POST" class="row g-3">
+        <div class="col-12 col-md-4">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" class="form-control" name="nama_lengkap" required placeholder="Nama lengkap">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" name="username" required placeholder="Username login">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" name="email" required placeholder="email@contoh.com">
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Password</label>
+            <input type="text" class="form-control" name="password" required placeholder="Password awal">
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Role</label>
+            <select name="role_id" class="form-select" required>
+                {% for role in daftar_role %}
+                    <option value="{{ role[0] }}" {% if role[0] == 3 %}selected{% endif %}>
+                        {{ role[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">+ Tambah Pengguna</button>
+        </div>
+    </form>
+</div>
+
+<!-- Tabel Daftar Pengguna -->
+<div class="card">
+    <h3>Daftar Semua Pengguna</h3>
+
+    <form action="{{ url_for('admin.kelola_pengguna') }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-4">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}" placeholder="Cari nama lengkap, username, atau email...">
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+            <select name="role" class="form-select" onchange="this.form.submit()">
+                <option value="">Semua Role</option>
+                {% for role in daftar_role %}
+                    <option value="{{ role[0] }}" {{ 'selected' if role_filter == (role[0]|string) else '' }}>
+                        {{ role[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="id_asc" {{ 'selected' if urut == 'id_asc' else '' }}>Urutkan: ID Terlama (ASC)</option>
+                <option value="id_desc" {{ 'selected' if urut == 'id_desc' else '' }}>Urutkan: ID Terbaru (DESC)</option>
+                <option value="nama_asc" {{ 'selected' if urut == 'nama_asc' else '' }}>Nama Lengkap (A - Z)</option>
+                <option value="nama_desc" {{ 'selected' if urut == 'nama_desc' else '' }}>Nama Lengkap (Z - A)</option>
+                <option value="username_asc" {{ 'selected' if urut == 'username_asc' else '' }}>Username (A - Z)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or role_filter or (urut and urut != 'id_asc') %}
+                <a href="{{ url_for('admin.kelola_pengguna') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama Lengkap</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in daftar_pengguna %}
+                <tr>
+                    <td>{{ u[0] }}</td>
+                    <td><strong>{{ u[2] }}</strong></td>
+                    <td>{{ u[1] }}</td>
+                    <td>{{ u[3] }}</td>
+                    <td><span class="badge badge-pink">{{ u[4] }}</span></td>
+                    <td class="action-cell">
+                        <a href="{{ url_for('admin.edit_pengguna', id=u[0]) }}" class="btn btn-sm btn-warning">Edit / Ubah Role</a>
+                        {% if u[0] != session['pengguna_id'] %}
+                            <a href="{{ url_for('admin.hapus_pengguna', id=u[0]) }}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Yakin ingin menghapus pengguna {{ u[2] }}?')">Hapus</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada pengguna yang sesuai dengan filter.' if (q or role_filter) else 'Belum ada data pengguna.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Materi &amp; Hasil Latihan - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Materi &amp; Hasil Latihan</h1>
+        <p>
+            {% if kelas_terpilih %}
+                Kelas: <strong>{{ kelas_terpilih[1] }}</strong> &bull; {{ kelas_terpilih[3] }}
+            {% else %}
+                Pilih kelas pelatihan di bawah ini untuk membuka modul materi dan mengumpulkan jawaban latihan.
+            {% endif %}
+        </p>
+    </div>
+    <div class="topbar-pills">
+        {% if kelas_terpilih %}
+        <a href="{{ url_for('materi.index') }}" class="pill-btn-glass">&larr; Daftar Kelas</a>
+        {% endif %}
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">Dashboard</a>
+        <a href="{{ url_for('pelatihan.jadwal') }}" class="pill-btn-solid">Jadwal Pelatihan</a>
+    </div>
+</div>
+
+{% if not kelas_terpilih %}
+<!-- TAHAP 1: PILIH KELAS PELATIHAN -->
+<div class="row g-3">
+    {% for k in daftar_kelas %}
+    {% set tone = ['bento-yellow', 'bento-pink', 'bento-blue', 'bento-olive'][loop.index0 % 4] %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="bento-card {{ tone }} d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <span class="bento-pill-dark">Kelas #{{ k[0] }}</span>
+                    <span class="bento-pill-tag tabular-nums">{{ k[2].strftime('%d %b %Y') if k[2] else '-' }}</span>
+                </div>
+                <h3 class="h5 fw-bold mb-1 border-0 pb-0">{{ k[1] }}</h3>
+                <p class="small mb-3" style="color: rgba(20,20,20,0.74);">
+                    {{ k[3] }} &bull; {{ k[4] or 'Materi pelatihan komunitas' }}
+                </p>
+            </div>
+
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="bento-pill-tag">Modul: {{ k[5] }}</span>
+                    <span class="bento-pill-tag">Jawaban Masuk: {{ k[6] }}</span>
+                </div>
+                <a href="{{ url_for('materi.index', pelatihan_id=k[0]) }}" class="btn-matte-cta w-100">
+                    Buka Materi Kelas &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card text-center py-5">
+            <h5 class="fw-bold mb-1">Belum ada kelas pelatihan tersedia</h5>
+            <p class="text-secondary mb-3">
+                {% if session.get('role_id') == 3 %}
+                    Pastikan pendaftaran pelatihan Anda sudah berstatus <strong>Diterima</strong> oleh Admin.
+                {% else %}
+                    Admin belum menambahkan jadwal kelas pelatihan.
+                {% endif %}
+            </p>
+            {% if session.get('role_id') == 3 %}
+            <div>
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="btn btn-primary">Lihat Jadwal Pelatihan</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- TAHAP 2: DAFTAR MODUL DI DALAM KELAS TERPILIH -->
+{% if session.get('role_id') == 2 %}
+<div class="card">
+    <h3>Tambah Modul Baru &mdash; {{ kelas_terpilih[1] }}</h3>
+    <form method="POST" action="{{ url_for('materi.index', pelatihan_id=kelas_terpilih[0]) }}" class="row g-3">
+        <input type="hidden" name="pelatihan_id" value="{{ kelas_terpilih[0] }}">
+        <div class="col-12 col-md-4">
+            <label class="form-label">Judul Modul</label>
+            <input type="text" name="judul" class="form-control" placeholder="Contoh: Modul 01 - Konfigurasi DNS" required>
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label">Link File Materi</label>
+            <input type="url" name="link_file" class="form-control" placeholder="https://drive.google.com/..." required>
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label">Deadline Pengumpulan</label>
+            <input type="datetime-local" name="deadline" class="form-control" required>
+        </div>
+        <div class="col-12 col-md-10">
+            <label class="form-label">Deskripsi Tugas / Latihan</label>
+            <input type="text" name="deskripsi" class="form-control" placeholder="Instruksi pengerjaan modul...">
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">+ Simpan</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h3>Daftar Modul &mdash; {{ kelas_terpilih[1] }}</h3>
+
+    <form method="GET" action="{{ url_for('materi.index') }}" class="row g-2 align-items-center mb-3">
+        <input type="hidden" name="pelatihan_id" value="{{ kelas_terpilih[0] }}">
+        <div class="col-12 col-md-6">
+            <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Cari judul modul atau deskripsi...">
+        </div>
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {% if urut == 'terbaru' %}selected{% endif %}>Urutkan: Modul Terbaru</option>
+                <option value="deadline_asc" {% if urut == 'deadline_asc' %}selected{% endif %}>Urutkan: Deadline Terdekat</option>
+                <option value="deadline_desc" {% if urut == 'deadline_desc' %}selected{% endif %}>Urutkan: Deadline Terjauh</option>
+                <option value="judul_asc" {% if urut == 'judul_asc' %}selected{% endif %}>Urutkan: Judul (A - Z)</option>
+                <option value="judul_desc" {% if urut == 'judul_desc' %}selected{% endif %}>Urutkan: Judul (Z - A)</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('materi.index', pelatihan_id=kelas_terpilih[0]) }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Judul Modul</th>
+                    <th>Deskripsi</th>
+                    <th>Deadline</th>
+                    <th>File Materi</th>
+                    <th>Pengumpulan Latihan</th>
+                    {% if session.get('role_id') == 2 %}
+                    <th>Aksi</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in daftar_materi %}
+                <tr>
+                    <td><strong>{{ m[1] }}</strong></td>
+                    <td class="small text-secondary">{{ m[4] or '-' }}</td>
+                    <td class="small tabular-nums">{{ m[3].strftime('%d-%m-%Y %H:%M') if m[3] else '-' }}</td>
+                    <td>
+                        <a href="{{ m[2] }}" target="_blank" class="btn btn-sm btn-secondary">Unduh Materi</a>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('materi.latihan', modul_id=m[0]) }}" class="btn btn-sm btn-primary">
+                            {% if session.get('role_id') == 3 %}
+                                Kumpulkan / Lihat Jawaban ({{ m[5] }})
+                            {% else %}
+                                Periksa Jawaban ({{ m[5] }})
+                            {% endif %}
+                        </a>
+                    </td>
+                    {% if session.get('role_id') == 2 %}
+                    <td class="action-cell">
+                        <a href="{{ url_for('materi.edit', id=m[0]) }}" class="btn btn-sm btn-warning">Edit</a>
+                        <a href="{{ url_for('materi.hapus', id=m[0], pelatihan_id=kelas_terpilih[0]) }}"
+                           onclick="return confirm('Hapus modul {{ m[1] }} beserta seluruh pengumpulan tugasnya?')"
+                           class="btn btn-sm btn-danger">Hapus</a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada modul yang cocok dengan pencarian.' if q else 'Belum ada modul materi pada kelas ini.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

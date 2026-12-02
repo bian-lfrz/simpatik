@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Jadwal Pelatihan - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>Jadwal Pelatihan SLC</h1>
+        <p>Daftar jadwal kegiatan pelatihan yang tersedia di Solid Learning Community.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+        <a href="{{ url_for('pelatihan.pendaftaran') }}" class="pill-btn-solid">Data Pendaftaran</a>
+    </div>
+</div>
+
+<!-- Form Tambah Jadwal (Khusus Admin) -->
+{% if session['role_id'] == 1 %}
+<div class="card">
+    <h3>Tambah Jadwal Pelatihan Baru</h3>
+    <form action="{{ url_for('pelatihan.jadwal') }}" method="POST" class="row g-3">
+        <div class="col-12 col-md-4">
+            <label class="form-label">Nama Pelatihan</label>
+            <input type="text" class="form-control" name="nama_pelatihan" required placeholder="Contoh: Linux Server Administration">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Tanggal &amp; Waktu</label>
+            <input type="datetime-local" class="form-control" name="tanggal_waktu" required>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label">Lokasi</label>
+            <input type="text" class="form-control" name="lokasi" required placeholder="Contoh: Lab TKJ 1 / Google Meet">
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Deskripsi Pelatihan</label>
+            <textarea name="deskripsi" class="form-control" rows="2" placeholder="Materi atau keterangan singkat pelatihan"></textarea>
+        </div>
+
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">+ Tambah Jadwal</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Tabel Daftar Jadwal -->
+<div class="card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <h3 class="mb-0 pb-0 border-0">Daftar Jadwal Pelatihan</h3>
+        <a href="{{ url_for('pelatihan.pendaftaran') }}" class="btn btn-sm btn-secondary">Lihat Data Pendaftaran</a>
+    </div>
+
+    <form action="{{ url_for('pelatihan.jadwal') }}" method="GET" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+            <input type="text" class="form-control" name="q" value="{{ q or '' }}" placeholder="Cari nama pelatihan, lokasi, atau deskripsi...">
+        </div>
+
+        <div class="col-12 col-md-4">
+            <select name="urut" class="form-select" onchange="this.form.submit()">
+                <option value="terbaru" {{ 'selected' if urut == 'terbaru' else '' }}>Urutkan: Waktu Terbaru</option>
+                <option value="terlama" {{ 'selected' if urut == 'terlama' else '' }}>Urutkan: Waktu Terlama</option>
+                <option value="nama_asc" {{ 'selected' if urut == 'nama_asc' else '' }}>Nama Pelatihan (A - Z)</option>
+                <option value="nama_desc" {{ 'selected' if urut == 'nama_desc' else '' }}>Nama Pelatihan (Z - A)</option>
+                <option value="lokasi_asc" {{ 'selected' if urut == 'lokasi_asc' else '' }}>Lokasi (A - Z)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+            {% if q or (urut and urut != 'terbaru') %}
+                <a href="{{ url_for('pelatihan.jadwal') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama Pelatihan</th>
+                    <th>Waktu Pelaksanaan</th>
+                    <th>Lokasi</th>
+                    <th>Deskripsi</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for j in daftar_jadwal %}
+                <tr>
+                    <td>{{ j[0] }}</td>
+                    <td><strong>{{ j[1] }}</strong></td>
+                    <td class="tabular-nums">{{ j[2].strftime('%d-%m-%Y %H:%M') }}</td>
+                    <td><span class="badge badge-info">{{ j[3] }}</span></td>
+                    <td class="small text-secondary">{{ j[4] or '-' }}</td>
+                    <td class="action-cell">
+                        {% if session['role_id'] == 1 %}
+                            <a href="{{ url_for('pelatihan.edit_jadwal', id=j[0]) }}" class="btn btn-sm btn-warning">Edit</a>
+                            <a href="{{ url_for('pelatihan.hapus_jadwal', id=j[0]) }}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Hapus jadwal {{ j[1] }}?')">Hapus</a>
+                        {% endif %}
+
+                        {% if session['role_id'] == 3 %}
+                            <a href="{{ url_for('pelatihan.daftar_pelatihan', pelatihan_id=j[0]) }}"
+                               class="btn btn-sm btn-primary"
+                               onclick="return confirm('Daftar pada pelatihan {{ j[1] }}?')">Daftar Pelatihan</a>
+                        {% endif %}
+
+                        {% if session['role_id'] in [2, 4] %}
+                            <a href="{{ url_for('pelatihan.pendaftaran', pelatihan_id=j[0]) }}" class="btn btn-sm btn-secondary">Cek Peserta</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        {{ 'Tidak ada jadwal pelatihan yang cocok dengan pencarian.' if q else 'Belum ada jadwal pelatihan.' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

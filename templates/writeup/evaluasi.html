@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluasi Perkembangan - SIMPATIK{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-info">
+        <h1>{% if session['role_id'] == 3 %}Dashboard Evaluasi &amp; Rapor Saya{% else %}Evaluasi Perkembangan &amp; Kesiapan Anggota{% endif %}</h1>
+        <p>Rekapitulasi nilai latihan, poin Tryout CTF, skor Write-Up, dan rekomendasi kesiapan kompetisi.</p>
+    </div>
+    <div class="topbar-pills">
+        <a href="{{ url_for('dashboard') }}" class="pill-btn-glass">&larr; Dashboard</a>
+        <a href="{{ url_for('tryout.leaderboard') }}" class="pill-btn-solid">Leaderboard</a>
+    </div>
+</div>
+
+{% if session['role_id'] == 3 %}
+    <!-- TAMPILAN KHUSUS EVALUASI ANGGOTA (Pastel Bento Cards) -->
+    {% for r in rekap_anggota %}
+    {% set status_tone = 'bento-olive' if r[6] == 'Siap Lomba' else ('bento-pink' if r[6] == 'Belum Siap' else 'bento-yellow') %}
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="bento-card bento-blue">
+                <div class="bento-kpi-kicker mb-1">Rata-rata Nilai Latihan</div>
+                <div class="bento-kpi-value">{{ r[3] }} / 100</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="bento-card bento-yellow">
+                <div class="bento-kpi-kicker mb-1">Total Poin Tryout CTF</div>
+                <div class="bento-kpi-value">{{ r[4] }} Poin</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="bento-card bento-pink">
+                <div class="bento-kpi-kicker mb-1">Rata-rata Skor Write-Up</div>
+                <div class="bento-kpi-value">{{ r[5] }} / 100</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="bento-card {{ status_tone }}">
+                <div class="bento-kpi-kicker mb-1">Status Kesiapan Lomba</div>
+                <div class="bento-kpi-value" style="font-size: 22px;">{{ r[6] }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Catatan &amp; Rekomendasi dari Pembimbing</h3>
+        <div class="p-3 rounded-4" style="background-color: var(--bg-canvas); border: 1px solid var(--border-hairline); line-height: 1.6;">
+            {% if r[7] and r[7] != '-' %}
+                {{ r[7] }}
+            {% else %}
+                <span class="text-secondary">Belum ada catatan evaluasi dari Pembimbing. Terus kerjakan latihan, Tryout CTF, dan kirimkan Write-Up untuk mendapatkan penilaian.</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+{% else %}
+    <!-- TAMPILAN TABEL REKAP UNTUK PEMBIMBING -->
+    <div class="card">
+        <h3>Rekapitulasi Performa &amp; Status Kesiapan Anggota</h3>
+
+        <form action="{{ url_for('writeup.evaluasi') }}" method="GET" class="row g-2 align-items-center mb-3">
+            <div class="col-12 col-md-4">
+                <input type="text" class="form-control" name="q" value="{{ q or '' }}" placeholder="Cari nama anggota atau username...">
+            </div>
+
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">Semua Status Kesiapan</option>
+                    <option value="Siap Lomba" {{ 'selected' if status_filter == 'Siap Lomba' else '' }}>Siap Lomba</option>
+                    <option value="Perlu Pendalaman" {{ 'selected' if status_filter == 'Perlu Pendalaman' else '' }}>Perlu Pendalaman</option>
+                    <option value="Belum Siap" {{ 'selected' if status_filter == 'Belum Siap' else '' }}>Belum Siap</option>
+                    <option value="Belum Dievaluasi" {{ 'selected' if status_filter == 'Belum Dievaluasi' else '' }}>Belum Dievaluasi</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <select name="urut" class="form-select" onchange="this.form.submit()">
+                    <option value="ctf_desc" {{ 'selected' if urut == 'ctf_desc' else '' }}>Urutkan: Poin CTF Tertinggi</option>
+                    <option value="writeup_desc" {{ 'selected' if urut == 'writeup_desc' else '' }}>Rata-rata Write-Up Tertinggi</option>
+                    <option value="latihan_desc" {{ 'selected' if urut == 'latihan_desc' else '' }}>Rata-rata Latihan Tertinggi</option>
+                    <option value="nama_asc" {{ 'selected' if urut == 'nama_asc' else '' }}>Nama Anggota (A - Z)</option>
+                    <option value="nama_desc" {{ 'selected' if urut == 'nama_desc' else '' }}>Nama Anggota (Z - A)</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Cari</button>
+                {% if q or status_filter or (urut and urut != 'ctf_desc') %}
+                    <a href="{{ url_for('writeup.evaluasi') }}" class="btn btn-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nama Anggota</th>
+                        <th>Rata-rata Latihan</th>
+                        <th>Total Poin CTF</th>
+                        <th>Rata-rata Write-Up</th>
+                        <th>Status Kesiapan</th>
+                        <th>Catatan Pembimbing</th>
+                        <th>Update Evaluasi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rekap_anggota %}
+                    <tr>
+                        <td><strong>{{ r[1] }}</strong><br><small class="text-secondary">@{{ r[2] }}</small></td>
+                        <td class="tabular-nums">{{ r[3] }}</td>
+                        <td class="tabular-nums"><strong>{{ r[4] }} Poin</strong></td>
+                        <td class="tabular-nums">{{ r[5] }}</td>
+                        <td>
+                            {% if r[6] == 'Siap Lomba' %}
+                                <span class="badge badge-success">{{ r[6] }}</span>
+                            {% elif r[6] == 'Perlu Pendalaman' %}
+                                <span class="badge badge-warning">{{ r[6] }}</span>
+                            {% elif r[6] == 'Belum Siap' %}
+                                <span class="badge badge-danger">{{ r[6] }}</span>
+                            {% else %}
+                                <span class="badge">{{ r[6] }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-secondary">{{ r[7] }}</td>
+                        <td>
+                            <form action="{{ url_for('writeup.evaluasi') }}" method="POST" class="d-flex gap-2 align-items-center flex-wrap">
+                                <input type="hidden" name="anggota_id" value="{{ r[0] }}">
+                                <select name="status_kesiapan" class="form-select form-select-sm" style="width: auto;" required>
+                                    <option value="Siap Lomba" {% if r[6] == 'Siap Lomba' %}selected{% endif %}>Siap Lomba</option>
+                                    <option value="Perlu Pendalaman" {% if r[6] == 'Perlu Pendalaman' %}selected{% endif %}>Perlu Pendalaman</option>
+                                    <option value="Belum Siap" {% if r[6] == 'Belum Siap' %}selected{% endif %}>Belum Siap</option>
+                                </select>
+                                <input type="text" name="catatan_evaluasi" value="{{ '' if r[7] == '-' else r[7] }}" placeholder="Catatan rekomendasi..." class="form-control form-control-sm" style="width: 150px;">
+                                <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-secondary py-4">
+                            {{ 'Tidak ada data anggota yang sesuai dengan filter.' if (q or status_filter) else 'Belum ada data anggota.' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
